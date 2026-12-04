@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sentinel Drawdown Monitor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:wght@400;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a central-bank risk bulletin, calm and exact
+   IDEA the Fed's Financial Stability Report: a finding, one chart, a ruled column of figures, then tables
+   PICTURE out-of-sample drawdown probability since 2003, with months that preceded a real fall shaded
+   COLOUR white / ink / deep teal leads the marks / red only for readings in their worst fifth
+   TYPE Libre Caslon Text for title and figures + Inter for text
+   LAYOUT laptop: title across, chart two-thirds + figures one-third; phone: title, chart, figures, tables */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1416);--ink:light-dark(#14161a,#e4ebec);--mute:light-dark(#5a6369,#93a3a8);--rule:light-dark(#dde1e3,#25333a);--teal:light-dark(#0b5d63,#5cc0c6);--tint:light-dark(#e8f1f1,#132226);--red:light-dark(#c4241b,#ff6f61);--amber:light-dark(#a86a00,#e0a640)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:400 clamp(30px,4vw,46px)/1.08 "Libre Caslon Text",Georgia,serif;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance;max-width:24em}
+.lede{color:var(--mute);margin:0;max-width:62em}
+.lede b{color:var(--ink);font-weight:600}
+.top{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:clamp(20px,3vw,44px);margin-top:28px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.tabs button{font:500 14px Inter,sans-serif;min-height:44px;padding:0 14px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);border-radius:4px;cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:var(--bg)}
+.tabs button:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.key{display:flex;flex-wrap:wrap;gap:16px;font-size:13px;color:var(--mute);margin:4px 0 6px}
+.key i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px;background:var(--teal)}
+.key i.b{background:none;border-top:2px dashed var(--mute);height:0}
+.key i.e{height:10px;width:10px;background:color-mix(in srgb,var(--red) 22%,transparent)}
+.fig{position:relative;min-height:360px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig text{font:13px Inter,sans-serif;fill:var(--mute);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.fig .lbl{fill:var(--ink);font-weight:600}
+.figs{border-top:2px solid var(--ink)}
+.fg{padding:12px 0;border-bottom:1px solid var(--rule)}
+.fl{font-size:14px;font-weight:500}
+.fv{font:700 clamp(34px,4vw,44px)/1.1 "Libre Caslon Text",Georgia,serif;color:var(--teal)}
+.fs{font-size:13px;color:var(--mute)}
+.fs.v{color:var(--ink)}
+.weak .fv{color:var(--mute);font-weight:400}
+.weak .fs.v{color:var(--mute)}
+.mid{background:var(--tint)}
+.mid .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,44px)}
+h2{font:400 26px/1.15 "Libre Caslon Text",Georgia,serif;margin:0 0 12px;letter-spacing:-.01em}
+h2 span{font:500 14px Inter,sans-serif;color:var(--mute);margin-left:8px;white-space:nowrap}
+.note{font-size:14px;color:var(--mute);margin:0 0 12px}
+.dr{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 3.4em;gap:10px;align-items:center;font-size:14px;padding:4px 0;border-bottom:1px solid var(--rule)}
+.db{position:relative;height:12px}
+.db::before{content:"";position:absolute;left:50%;top:-4px;bottom:-4px;border-left:1px solid var(--mute)}
+.db i{position:absolute;top:0;height:100%}
+.db i.up{left:50%;background:var(--red)}
+.db i.dn{right:50%;background:var(--teal)}
+.dr b,.pv{font-weight:500;text-align:right;font-variant-numeric:tabular-nums}
+.big{font:700 clamp(48px,6vw,72px)/1 "Libre Caslon Text",Georgia,serif;color:var(--teal)}
+.gs{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--rule);font-size:15px}
+.gs b{font-variant-numeric:tabular-nums}
+.gs.k{color:var(--mute)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-weight:500;color:var(--mute);text-align:left;padding:8px;border-bottom:2px solid var(--ink);white-space:nowrap}
+td{padding:9px 8px;border-bottom:1px solid var(--rule);vertical-align:middle}
+td small{display:block;color:var(--mute);font-size:13px}
+.nm{font-weight:500}
+.n{text-align:right;font-variant-numeric:tabular-nums}
+.nw{white-space:nowrap}
+td.mt{width:190px;white-space:nowrap}
+.m{display:inline-block;width:130px;height:8px;background:var(--rule);vertical-align:middle;margin-right:8px;border-radius:1px}
+.m i{display:block;height:100%;background:var(--teal)}
+.m.warm i{background:var(--amber)}
+.m.hot i{background:var(--red)}
+.na{font-size:13px;color:var(--mute)}
+.pv{display:inline-block;width:2em}
+td.sp{width:130px}
+td.sp svg{width:120px;height:26px;display:block}
+td.sp polyline{fill:none;stroke:var(--teal);stroke-width:1.5;vector-effect:non-scaling-stroke}
+.grp+.grp{padding-top:0}
+.foot{font-size:14px;color:var(--mute)}
+.foot .wrap{border-top:2px solid var(--ink);padding-top:20px}
+.foot h2{color:var(--ink)}
+.foot ul{padding-left:18px;margin:6px 0 14px}
+.foot a{color:var(--teal)}
+@media(max-width:900px){.top,.mid .wrap{grid-template-columns:minmax(0,1fr)}.figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:20px}}
+@media(max-width:600px){.fig{min-height:280px}.figs{grid-template-columns:minmax(0,1fr)}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mute);text-align:left}.stack td:first-child{display:block;text-align:left}.stack td:first-child::before{content:none}td.mt,td.sp{width:auto}td.sp:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>{{TITLE}}</h1>
+<p class="lede">A walk-forward logistic model on curve, credit, labor and volatility data, scored only on months it had not seen. {{SKILL}} Overall stress across the indicators below sits at the <b>{{OVERALL}}th percentile</b> of their own histories.</p>
+<div class="top">
+<div>
+<div class="tabs" id="tabs" role="group" aria-label="Model shown"></div>
+<div class="key"><span><i></i>Model probability, out of sample</span><span><i class="b"></i>Base rate known at the time</span><span><i class="e"></i>Month that was followed by the fall</span></div>
+<div class="fig" id="fig"><svg id="chart" role="img" aria-label="Model probability over time"></svg></div>
+</div>
+<div class="figs">{{FIGS}}</div>
+</div>
+</div></header>
+
+<section class="band mid"><div class="wrap">
+<div>
+<h2>What moves the one-year S&amp;P odds now</h2>
+<p class="note">Each input's push on the log-odds today: coefficient × how far the reading sits from its 10-year norm. Red raises the odds of a 20% fall, teal lowers them.</p>
+{{DRIVERS}}
+</div>
+<div>
+<h2>Stress by area</h2>
+<p class="note">Average percentile of each area's readings against their own history, worst = 100. Readings marked context only are left out.</p>
+<div class="big">{{OVERALL}}</div>
+<div class="fs" style="margin-bottom:8px">Overall stress percentile</div>
+{{STRESS}}
+</div>
+</div></section>
+
+{{TABLES}}
+
+<footer class="band foot"><div class="wrap">
+<h2>How this works</h2>
+<ul>
+<li>Target: does the index close 10% (3-month) or 20% (12-month) below this month-end's close at any point in the window. Daily closes, so intraday lows are ignored.</li>
+<li>Model inputs: 10Y−3M and 10Y−2Y curves, 2-year yield change, Baa−10Y spread, excess bond premium, NFCI, jobless-claims trend, Sahm rule, VIX, and the index's own trend and volatility. Each is a trailing 10-year z-score. Monthly releases are lagged one month.</li>
+<li>Each month from 2003 the model is refit on rows whose outcome was already known, then scored. Brier skill above 0 means it beat the base rate. Outcomes overlap month to month, so the effective sample is far smaller than the month count, and the 2008 and 2022 bear markets dominate it.</li>
+<li>The excess bond premium file is the Fed's latest estimate, not what was known at the time, so its history is slightly flattering.</li>
+<li>Stress percentile ranks today's reading against the series' full public history. The ICE spread series on FRED now start in late 2023, so their percentiles cover only three years.</li>
+<li>Not used: AAII sentiment (blocks automated download), ISM, Conference Board LEI and fed-funds futures (paid), CAPE and margin debt (spreadsheet only).</li>
+</ul>
+<p>Sources: <a href="https://fred.stlouisfed.org">FRED</a>, <a href="https://www.federalreserve.gov/econres/notes/feds-notes/updating-the-recession-risk-and-the-excess-bond-premium-20161006.html">Federal Reserve Board</a>, <a href="https://www.financialresearch.gov/short-term-funding-monitor/">OFR</a>, <a href="https://markets.newyorkfed.org">NY Fed Markets</a>, <a href="https://publicreporting.cftc.gov">CFTC</a>, <a href="https://kalshi.com">Kalshi</a>, Yahoo Finance. Built {{UPDATED}}. Sources that failed this run: {{FAILED}}. Not investment advice.</p>
+</div></footer>
+
+<script type="application/json" id="data">{{DATA}}</script>
+<script>
+{
+const D=JSON.parse(document.getElementById('data').textContent);
+const s=document.getElementById('chart');
+const tabs=document.getElementById('tabs');
+let cur=D.default;
+tabs.innerHTML=D.targets.map((t,i)=>`<button type="button" id="tab${i}" data-i="${i}"></button>`).join('');
+D.targets.forEach((t,i)=>{tabs.children[i].textContent=t.label});
+const pct=v=>Math.round(v*100)+'%';
+const draw=()=>{
+  const W=s.clientWidth,H=s.clientHeight,t=D.targets[cur],n=t.d.length;
+  const m={l:44,r:58,t:14,b:30};
+  const X=i=>m.l+(W-m.l-m.r)*i/(n-1),Yv=v=>m.t+(H-m.t-m.b)*(1-v);
+  const bw=Math.max(1,(W-m.l-m.r)/(n-1));
+  let o='';
+  t.y.forEach((v,i)=>{if(v===1)o+=`<rect x="${X(i)-bw/2}" y="${m.t}" width="${bw}" height="${H-m.t-m.b}" fill="color-mix(in srgb,var(--red) 18%,transparent)"/>`});
+  [0,.25,.5,.75,1].forEach(g=>{o+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Yv(g)}" y2="${Yv(g)}" stroke="var(--rule)"/><text x="${m.l-8}" y="${Yv(g)+4}" text-anchor="end">${pct(g)}</text>`});
+  const step=W<520?10:5;
+  t.d.forEach((d,i)=>{const yr=+d.slice(0,4);if(d.endsWith('-01')&&yr%step===0)o+=`<line x1="${X(i)}" x2="${X(i)}" y1="${H-m.b}" y2="${H-m.b+5}" stroke="var(--mute)"/><text x="${X(i)}" y="${H-m.b+19}" text-anchor="middle">${yr}</text>`});
+  const line=a=>a.map((v,i)=>`${i?'L':'M'}${X(i).toFixed(1)},${Yv(v).toFixed(1)}`).join('');
+  o+=`<path d="${line(t.b)}" fill="none" stroke="var(--mute)" stroke-width="1.5" stroke-dasharray="4 4"/>`;
+  o+=`<path d="${line(t.p)}" fill="none" stroke="var(--teal)" stroke-width="2" stroke-linejoin="round"/>`;
+  const L=n-1;
+  o+=`<circle cx="${X(L)}" cy="${Yv(t.p[L])}" r="4" fill="var(--teal)"/><text class="lbl" x="${X(L)+8}" y="${Yv(t.p[L])+4}">${pct(t.p[L])}</text>`;
+  o+=`<line x1="${m.l}" x2="${W-m.r}" y1="${H-m.b}" y2="${H-m.b}" stroke="var(--ink)"/>`;
+  s.innerHTML=o;
+  [...tabs.children].forEach((b,i)=>b.setAttribute('aria-pressed',i===cur));
+};
+tabs.addEventListener('click',e=>{const b=e.target.closest('button');if(b){cur=+b.dataset.i;draw()}});
+const ro=new ResizeObserver(draw);ro.observe(s);
+}
+</script>
+</body>
+</html>

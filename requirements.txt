@@ -1,0 +1,6 @@
+numpy==2.4.3
+pandas==2.3.3
+pyarrow==23.0.1
+requests==2.32.5
+yfinance==0.2.66
+scikit-learn==1.8.0
