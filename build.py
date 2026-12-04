@@ -169,7 +169,7 @@ def main():
     page = (HERE / "template.html").read_text()
     for key, val in {"TITLE": esc(title), "OVERALL": f"{overall:.0f}", "FIGS": figs, "DRIVERS": drivers,
                      "STRESS": stress_row + kal, "SKILL": skill, "TABLES": tables,
-                     "UPDATED": esc(pd.Timestamp.now().strftime("%b %-d, %Y %H:%M")),
+                     "UPDATED": esc(pd.Timestamp.now(tz="UTC").strftime("%b %-d, %Y %H:%M UTC")),
                      "FAILED": esc("; ".join(failed) or "none"),
                      "DATA": json.dumps(data).replace("</", "<\\/")}.items():
         page = page.replace("{{" + key + "}}", val)
