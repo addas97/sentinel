@@ -3,6 +3,7 @@
 Each fetch is cached to sentinel/cache/<name>.parquet for MAX_AGE_H so reruns are fast and polite.
 """
 import io
+import os
 import pathlib
 import time
 
@@ -35,6 +36,11 @@ def cached(name, fn):
 
 def fred(sid):
     def f():
+        if key := os.environ.get("FRED_API_KEY"):  # the keyless CSV endpoint hangs from cloud CI hosts
+            obs = _get("https://api.stlouisfed.org/fred/series/observations",
+                       params={"series_id": sid, "api_key": key, "file_type": "json"}).json()["observations"]
+            s = pd.Series({pd.Timestamp(o["date"]): o["value"] for o in obs})
+            return pd.to_numeric(s, errors="coerce").dropna().rename(sid)
         df = pd.read_csv(io.StringIO(_get(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={sid}").text),
                          index_col=0, parse_dates=True, na_values=".")
         return df.iloc[:, 0].dropna().rename(sid)

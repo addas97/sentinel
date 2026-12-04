@@ -31,6 +31,8 @@ jobs:
           cache-dependency-path: sentinel/requirements.txt
       - run: pip install -r sentinel/requirements.txt
       - run: python -m sentinel.build
+        env:
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: sentinel/out
