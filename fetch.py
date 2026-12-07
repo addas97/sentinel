@@ -50,7 +50,12 @@ def fred(sid):
 def yahoo(tickers):
     """Daily closes, adjusted, from 1985 (or each ticker's first day)."""
     def f():
-        d = yf.download(tickers, start="1985-01-01", auto_adjust=True, progress=False)["Close"]
+        # threads=False: parallel downloads collide on yfinance's sqlite tz cache ("database is locked")
+        # and come back as silently empty columns
+        get = lambda t: yf.download(t, start="1985-01-01", auto_adjust=True, progress=False, threads=False)["Close"]
+        d = get(tickers)
+        for t in [t for t in tickers if d[t].isna().all()]:  # one retry; still empty = a failed gauge
+            d[t] = get(t).squeeze()
         return d.dropna(how="all")
     return cached("yahoo_" + "_".join(tickers), f)
 

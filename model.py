@@ -24,6 +24,9 @@ def inputs():
     d = {k: f.fred(k) for k in ["T10Y3M", "T10Y2Y", "DGS2", "BAA10Y", "NFCI", "ICSA", "SAHMREALTIME"]}
     d["ebp"] = f.ebp()
     d["px"] = f.yahoo(["^GSPC", "^NDX", "^VIX"])
+    empty = [t for t in d["px"] if d["px"][t].dropna().empty]
+    if empty:
+        raise RuntimeError(f"no price data for {empty}; the model cannot run")
     return d
 
 
