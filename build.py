@@ -10,6 +10,7 @@ from . import fetch as f
 from . import model
 
 HERE = pathlib.Path(__file__).parent
+MIN_SKILL = 0.03  # Brier skill a model needs to be called useful; just above 0 is noise
 Y = ["^GSPC", "^NDX", "^VIX", "^VIX3M", "^VVIX", "^SKEW", "^MOVE", "HYG", "IEF", "KRE", "SPY", "RSP", "HG=F", "GC=F", "DX-Y.NYB"]
 
 
@@ -143,9 +144,9 @@ def main():
     title = f"{main_t['p_now']:.0%} chance of a 20% S&P 500 fall within a year, {rel} the {main_t['base_now']:.0%} base rate"
 
     figs = "".join(
-        f'<div class="fg{"" if r["bss"] > 0 else " weak"}"><div class="fl">{esc(r["name"])} falls {r["thr"]:.0%}+ within {r["h"]} months</div>'
+        f'<div class="fg{"" if r["bss"] >= MIN_SKILL else " weak"}"><div class="fl">{esc(r["name"])} falls {r["thr"]:.0%}+ within {r["h"]} month{"s" if r["h"] > 1 else ""}</div>'
         f'<div class="fv">{r["p_now"]:.0%}</div><div class="fs">Base rate {r["base_now"]:.0%} · AUC {r["auc"]:.2f} · Brier skill {r["bss"]:+.2f}</div>'
-        f'<div class="fs v">{"Beats the base rate out of sample" if r["bss"] > 0 else "No out-of-sample skill: treat as noise"}</div></div>'
+        f'<div class="fs v">{"Beats the base rate out of sample" if r["bss"] >= MIN_SKILL else "Barely beats the base rate: too weak to use" if r["bss"] > 0 else "No out-of-sample skill: treat as noise"}</div></div>'
         for r in res)
     dmax = main_t["drivers"].abs().max()
     drivers = "".join(
@@ -163,8 +164,8 @@ def main():
         {"label": f'{r["name"]} −{r["thr"]:.0%} in {r["h"]} mo', "d": [t.strftime("%Y-%m") for t in r["p"].index],
          "p": [round(v, 4) for v in r["p"]], "b": [round(v, 4) for v in r["base"]],
          "y": [None if pd.isna(v) else int(v) for v in r["y"].reindex(r["p"].index)]} for r in res]}
-    good = [f'{r["name"]} {r["h"]}-month' for r in res if r["bss"] > 0]
-    skill = (f"Of the four models, <b>{len(good)} beat{'s' if len(good) == 1 else ''} a naive base rate out of sample"
+    good = [f'{r["name"]} {r["h"]}-month' for r in res if r["bss"] >= MIN_SKILL]
+    skill = (f"Of the {len(res)} models, <b>{len(good)} beat{'s' if len(good) == 1 else ''} a naive base rate out of sample"
              f"{': ' + esc(', '.join(good)) if good else ''}</b>; the rest are shown for completeness and are no better than guessing.")
     page = (HERE / "template.html").read_text()
     for key, val in {"TITLE": esc(title), "OVERALL": f"{overall:.0f}", "FIGS": figs, "DRIVERS": drivers,

@@ -35,7 +35,7 @@ h1{font:400 clamp(30px,4vw,46px)/1.08 "Libre Caslon Text",Georgia,serif;letter-s
 .fig>svg{position:absolute;inset:0;width:100%;height:100%}
 .fig text{font:13px Inter,sans-serif;fill:var(--mute);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
 .fig .lbl{fill:var(--ink);font-weight:600}
-.figs{border-top:2px solid var(--ink)}
+.figs{border-top:2px solid var(--ink);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:20px;align-content:start}
 .fg{padding:12px 0;border-bottom:1px solid var(--rule)}
 .fl{font-size:14px;font-weight:500}
 .fv{font:700 clamp(34px,4vw,44px)/1.1 "Libre Caslon Text",Georgia,serif;color:var(--teal)}
@@ -83,7 +83,7 @@ td.sp polyline{fill:none;stroke:var(--teal);stroke-width:1.5;vector-effect:non-s
 .foot h2{color:var(--ink)}
 .foot ul{padding-left:18px;margin:6px 0 14px}
 .foot a{color:var(--teal)}
-@media(max-width:900px){.top,.mid .wrap{grid-template-columns:minmax(0,1fr)}.figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:20px}}
+@media(max-width:900px){.top,.mid .wrap{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.fig{min-height:280px}.figs{grid-template-columns:minmax(0,1fr)}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mute);text-align:left}.stack td:first-child{display:block;text-align:left}.stack td:first-child::before{content:none}td.mt,td.sp{width:auto}td.sp:empty{display:none}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -122,7 +122,7 @@ td.sp polyline{fill:none;stroke:var(--teal);stroke-width:1.5;vector-effect:non-s
 <footer class="band foot"><div class="wrap">
 <h2>How this works</h2>
 <ul>
-<li>Target: does the index close 10% (3-month) or 20% (12-month) below this month-end's close at any point in the window. Daily closes, so intraday lows are ignored.</li>
+<li>Target: does the index close 5% (1-month), 10% (3-month) or 20% (12-month) below this month-end's close at any point in the window. Daily closes, so intraday lows are ignored.</li>
 <li>Model inputs: 10Y−3M and 10Y−2Y curves, 2-year yield change, Baa−10Y spread, excess bond premium, NFCI, jobless-claims trend, Sahm rule, VIX, and the index's own trend and volatility. Each is a trailing 10-year z-score. Monthly releases are lagged one month.</li>
 <li>Each month from 2003 the model is refit on rows whose outcome was already known, then scored. Brier skill above 0 means it beat the base rate. Outcomes overlap month to month, so the effective sample is far smaller than the month count, and the 2008 and 2022 bear markets dominate it.</li>
 <li>The excess bond premium file is the Fed's latest estimate, not what was known at the time, so its history is slightly flattering.</li>
