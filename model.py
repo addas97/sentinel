@@ -12,9 +12,11 @@ from sklearn.metrics import roc_auc_score
 from . import fetch as f
 
 # interleaved S&P / Nasdaq so the page's two-column figure grid puts one index per column
-TARGETS = [("^GSPC", "S&P 500", 1, 0.05), ("^NDX", "Nasdaq-100", 1, 0.05),
-           ("^GSPC", "S&P 500", 3, 0.10), ("^NDX", "Nasdaq-100", 3, 0.10),
-           ("^GSPC", "S&P 500", 12, 0.20), ("^NDX", "Nasdaq-100", 12, 0.20)]
+# Nasdaq thresholds are scaled by its volatility relative to the S&P (26% vs 18% a year since 1985), so both
+# indices are asked about an equally rare fall: 7/14/28% vs 5/10/20%. Fixed constant, set 2026-12-07.
+NDX_VOL_SCALE = 1.4
+TARGETS = [(idx, name, h, round(thr * s, 2)) for h, thr in [(1, 0.05), (3, 0.10), (12, 0.20)]
+           for idx, name, s in [("^GSPC", "S&P 500", 1.0), ("^NDX", "Nasdaq-100", NDX_VOL_SCALE)]]
 OOS_START = "2003-01-31"
 FEATURE_NAMES = {"curve_10y3m": "10Y−3M curve", "curve_10y2y": "10Y−2Y curve", "dgs2_12m": "2Y yield, 1-yr change",
                  "baa_spread": "Baa−10Y spread", "ebp": "Excess bond premium", "nfci": "Chicago Fed NFCI",

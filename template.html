@@ -122,7 +122,7 @@ td.sp polyline{fill:none;stroke:var(--teal);stroke-width:1.5;vector-effect:non-s
 <footer class="band foot"><div class="wrap">
 <h2>How this works</h2>
 <ul>
-<li>Target: does the index close 5% (1-month), 10% (3-month) or 20% (12-month) below this month-end's close at any point in the window. Daily closes, so intraday lows are ignored.</li>
+<li>Target: does the index close 5% (1-month), 10% (3-month) or 20% (12-month) below this month-end's close at any point in the window. The Nasdaq-100 moves about 1.4 times as much as the S&amp;P 500, so its thresholds are 7%, 14% and 28%: both indices are asked about an equally rare fall. Daily closes, so intraday lows are ignored.</li>
 <li>Model inputs: 10Y−3M and 10Y−2Y curves, 2-year yield change, Baa−10Y spread, excess bond premium, NFCI, jobless-claims trend, Sahm rule, VIX, and the index's own trend and volatility. Each is a trailing 10-year z-score. Monthly releases are lagged one month.</li>
 <li>Each month from 2003 the model is refit on rows whose outcome was already known, then scored. Brier skill above 0 means it beat the base rate. Outcomes overlap month to month, so the effective sample is far smaller than the month count, and the 2008 and 2022 bear markets dominate it.</li>
 <li>The excess bond premium file is the Fed's latest estimate, not what was known at the time, so its history is slightly flattering.</li>

@@ -145,7 +145,7 @@ def main():
 
     figs = "".join(
         f'<div class="fg{"" if r["bss"] >= MIN_SKILL else " weak"}"><div class="fl">{esc(r["name"])} falls {r["thr"]:.0%}+ within {r["h"]} month{"s" if r["h"] > 1 else ""}</div>'
-        f'<div class="fv">{r["p_now"]:.0%}</div><div class="fs">Base rate {r["base_now"]:.0%} · AUC {r["auc"]:.2f} · Brier skill {r["bss"]:+.2f}</div>'
+        f'<div class="fv">{r["p_now"]:.0%}</div><div class="fs">Base rate {r["base_now"]:.0%} · AUC {r["auc"]:.2f} · Brier skill {r["bss"]:+.3f}</div>'
         f'<div class="fs v">{"Beats the base rate out of sample" if r["bss"] >= MIN_SKILL else "Barely beats the base rate: too weak to use" if r["bss"] > 0 else "No out-of-sample skill: treat as noise"}</div></div>'
         for r in res)
     dmax = main_t["drivers"].abs().max()
