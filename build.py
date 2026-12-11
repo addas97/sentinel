@@ -26,6 +26,12 @@ def yr_change(s):
     return (s - s.reindex(s.index - pd.Timedelta(days=365), method="ffill").values).dropna()
 
 
+def dot_next_year():
+    """Median dot for the end of next year, dated at the latest projection release (FEDTARMD is indexed by target year)."""
+    s = f.fred("FEDTARMD")
+    return pd.Series([s[s.index.year == pd.Timestamp.today().year + 1].iloc[0]], index=[f.fred("FEDTARMDLR").index[-1]])
+
+
 # (group, label, series fn, decimals, unit, stress direction: +1 high is bad, -1 low is bad, 0 context only, note)
 def gauges(y):
     F = f.fred
@@ -41,6 +47,10 @@ def gauges(y):
         (L, "Bank reserves", lambda: F("WRESBAL") / 1e6, 2, " $tn", -1, "Scarce reserves → repo stress"),
         (L, "Net liquidity", lambda: (walcl / 1e6 - align(walcl, F("WTREGEN")) / 1e6 - align(walcl, F("RRPONTSYD")) / 1e3).dropna(), 2, " $tn", -1, "Fed assets − Treasury cash − reverse repo"),
         (L, "Overnight reverse repo", lambda: F("RRPONTSYD"), 0, " $bn", 0, "Cash buffer, now mostly drained"),
+        (R, "Fed funds rate", lambda: F("DFF"), 2, "%", 0, "Effective rate"),
+        (R, "Priced Fed path", lambda: (F("DGS2") - align(F("DGS2"), F("DFF"))).dropna(), 2, " pp", 0, "2Y − fed funds; below 0 = cuts priced"),
+        (R, "FOMC median dot, next year-end", dot_next_year, 2, "%", 0, "Dot plot; FRED keeps only the latest one"),
+        (R, "FOMC median dot, longer run", lambda: F("FEDTARMDLR"), 2, "%", 0, "The Fed's neutral-rate estimate"),
         (R, "2-year Treasury", lambda: F("DGS2"), 2, "%", 0, "Tracks the expected Fed path"),
         (R, "2-year, 1-year change", lambda: yr_change(F("DGS2")), 2, " pp", 1, "Fast hikes preceded 2000, 2007, 2022"),
         (R, "10Y − 3M curve", lambda: F("T10Y3M"), 2, " pp", -1, "Inversion, then re-steepening, marks late cycle"),

@@ -21,11 +21,13 @@ OOS_START = "2003-01-31"
 FEATURE_NAMES = {"curve_10y3m": "10Y−3M curve", "curve_10y2y": "10Y−2Y curve", "dgs2_12m": "2Y yield, 1-yr change",
                  "baa_spread": "Baa−10Y spread", "ebp": "Excess bond premium", "nfci": "Chicago Fed NFCI",
                  "claims_6m": "Jobless claims, 6-mo change", "sahm": "Sahm rule", "vix": "VIX",
-                 "trend": "Index vs 200-day avg", "rvol": "Index 3-mo realized vol"}
+                 "trend": "Index vs 200-day avg", "rvol": "Index 3-mo realized vol",
+                 "real_ffr": "Real fed funds rate", "fed_path": "Priced Fed path (2Y − fed funds)"}
 
 
 def inputs():
-    d = {k: f.fred(k) for k in ["T10Y3M", "T10Y2Y", "DGS2", "BAA10Y", "NFCI", "ICSA", "SAHMREALTIME"]}
+    d = {k: f.fred(k) for k in ["T10Y3M", "T10Y2Y", "DGS2", "BAA10Y", "NFCI", "ICSA", "SAHMREALTIME",
+                                    "DFF", "CPILFESL"]}
     d["ebp"] = f.ebp()
     d["px"] = f.yahoo(["^GSPC", "^NDX", "^VIX"])
     empty = [t for t in d["px"] if d["px"][t].dropna().empty]
@@ -44,6 +46,7 @@ def features(inp, idx, asof=None):
     m = lambda s: cut(s).dropna().resample("ME").last()
     lag1 = lambda s: m(s).shift(1, freq="ME")  # monthly releases land early the next month
     c = cut(inp["px"][idx]).dropna()
+    cpi = lag1(inp["CPILFESL"]).pct_change(12, fill_method=None) * 100
     X = pd.DataFrame({
         "curve_10y3m": m(inp["T10Y3M"]),
         "curve_10y2y": m(inp["T10Y2Y"]),
@@ -56,6 +59,8 @@ def features(inp, idx, asof=None):
         "vix": m(inp["px"]["^VIX"]),
         "trend": (c / c.rolling(200).mean() - 1).resample("ME").last(),
         "rvol": (np.log(c).diff().rolling(63).std() * np.sqrt(252)).resample("ME").last(),
+        "real_ffr": m(inp["DFF"]) - cpi,  # policy stance; core CPI alone lowered Brier skill, so it enters only here
+        "fed_path": m(inp["DGS2"]) - m(inp["DFF"]),  # forward guidance as priced daily; the dot plot starts 2012
     })
     X = X[X.index >= "1986-01-31"].ffill(limit=2)
     return X.apply(z10)
