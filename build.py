@@ -149,15 +149,20 @@ def main():
     stress_by_group = {g: np.mean([s for s, _ in rows if s is not None]) for g, rows in groups.items()}
     overall = np.mean([s for rows in groups.values() for s, _ in rows if s is not None])
 
-    main_t = next(r for r in res if r["idx"] == "^GSPC" and r["h"] == 12)
+    # only models that beat the base rate out of sample are shown; if none do, show all rather than a blank page
+    shown = [r for r in res if r["bss"] >= MIN_SKILL] or res
+    hidden = [f'{r["name"]} {r["h"]}-month' for r in res if r not in shown]
+    main_t = next((r for r in shown if r["idx"] == "^GSPC" and r["h"] == 12), shown[0])
     rel = "below" if main_t["p_now"] < main_t["base_now"] else "above"
-    title = f"{main_t['p_now']:.0%} chance of a 20% S&P 500 fall within a year, {rel} the {main_t['base_now']:.0%} base rate"
+    span = "a year" if main_t["h"] == 12 else f'{main_t["h"]} month{"s" if main_t["h"] > 1 else ""}'
+    title = (f"{main_t['p_now']:.0%} chance of a {main_t['thr']:.0%} {main_t['name']} fall within {span}, "
+             f"{rel} the {main_t['base_now']:.0%} base rate")
 
     figs = "".join(
         f'<div class="fg{"" if r["bss"] >= MIN_SKILL else " weak"}"><div class="fl">{esc(r["name"])} falls {r["thr"]:.0%}+ within {r["h"]} month{"s" if r["h"] > 1 else ""}</div>'
         f'<div class="fv">{r["p_now"]:.0%}</div><div class="fs">Base rate {r["base_now"]:.0%} · AUC {r["auc"]:.2f} · Brier skill {r["bss"]:+.3f}</div>'
-        f'<div class="fs v">{"Beats the base rate out of sample" if r["bss"] >= MIN_SKILL else "Barely beats the base rate: too weak to use" if r["bss"] > 0 else "No out-of-sample skill: treat as noise"}</div></div>'
-        for r in res)
+        f'<div class="fs v">{"Beats the base rate out of sample" if r["bss"] >= MIN_SKILL else "No out-of-sample skill: treat as noise"}</div></div>'
+        for r in shown)
     dmax = main_t["drivers"].abs().max()
     drivers = "".join(
         f'<div class="dr"><span>{esc(model.FEATURE_NAMES[n])}</span><span class="db"><i class="{"up" if v > 0 else "dn"}" '
@@ -170,13 +175,14 @@ def main():
         '<thead><tr><th>Indicator</th><th class="n">Latest</th><th class="n">1-mo change</th><th class="n">As of</th>'
         '<th>Stress percentile</th><th>3 years</th></tr></thead><tbody>' + "".join(r for _, r in rows) + "</tbody></table></div></section>"
         for g, rows in groups.items())
-    data = {"default": next(i for i, r in enumerate(res) if r is main_t), "targets": [
+    data = {"default": next(i for i, r in enumerate(shown) if r is main_t), "targets": [
         {"label": f'{r["name"]} −{r["thr"]:.0%} in {r["h"]} mo', "d": [t.strftime("%Y-%m") for t in r["p"].index],
          "p": [round(v, 4) for v in r["p"]], "b": [round(v, 4) for v in r["base"]],
-         "y": [None if pd.isna(v) else int(v) for v in r["y"].reindex(r["p"].index)]} for r in res]}
+         "y": [None if pd.isna(v) else int(v) for v in r["y"].reindex(r["p"].index)]} for r in shown]}
     good = [f'{r["name"]} {r["h"]}-month' for r in res if r["bss"] >= MIN_SKILL]
-    skill = (f"Of the {len(res)} models, <b>{len(good)} beat{'s' if len(good) == 1 else ''} a naive base rate out of sample"
-             f"{': ' + esc(', '.join(good)) if good else ''}</b>; the rest are shown for completeness and are no better than guessing.")
+    skill = (f"Of the {len(res)} models tested, <b>{len(good)} beat{'s' if len(good) == 1 else ''} a naive base rate out of sample"
+             f"{': ' + esc(', '.join(good)) if good else ''}</b>."
+             + (f" Hidden because they did no better than guessing: {esc(', '.join(hidden))}." if hidden else ""))
     page = (HERE / "template.html").read_text()
     for key, val in {"TITLE": esc(title), "OVERALL": f"{overall:.0f}", "FIGS": figs, "DRIVERS": drivers,
                      "STRESS": stress_row + kal, "SKILL": skill, "TABLES": tables,
